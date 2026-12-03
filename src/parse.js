@@ -168,7 +168,7 @@ function parseTinyYaml(text, label) {
       continue;
     }
     const itemMatch = line.match(/^\s*-\s*([A-Za-z0-9_-]+):\s*(.*)$/);
-    if (itemMatch && (currentKey || !/^\s/.test(line))) {
+    if (itemMatch && (currentKey || !/^\s/.test(raw))) {
       currentItem = { [itemMatch[1]]: scalar(itemMatch[2]) };
       if (currentKey) root[currentKey].push(currentItem);
       else {

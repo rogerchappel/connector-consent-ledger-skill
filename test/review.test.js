@@ -191,6 +191,11 @@ test("parses simple yaml action lists", () => {
   assert.equal(plan.actions[0].connector, "browser");
 });
 
+test("parses root yaml action sequences", () => {
+  const plan = parsePlanText("- connector: browser\n  action: inspect\n  sideEffect: read\n- connector: crm\n  action: update\n  sideEffect: crm-write\n");
+  assert.deepEqual(plan.actions.map(({ connector }) => connector), ["browser", "crm"]);
+});
+
 test("preserves hashes in quoted yaml scalars and strips genuine comments", () => {
   const plan = parsePlanText(`name: "demo #1" # plan comment
 actions:
