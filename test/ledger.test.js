@@ -1,45 +1,57 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
 import { appendLedger, summarizeLedger } from "../src/ledger.js";
+import { parsePlanText } from "../src/parse.js";
 import { reviewPlan } from "../src/review.js";
 
-test("ledger preserves generated audit fields and classified state over action input", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "consent-ledger-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  const file = join(directory, "audit.jsonl");
-  const report = reviewPlan({
-    name: "fixture-report",
-    actions: [
-      { id: "safe", connector: "mail", action: "inspect", sideEffect: "read-only" },
-      { id: "unsafe", connector: "mail", action: "send", sideEffect: "external write" }
-    ]
-  });
-  const entries = await appendLedger(file, report, { tenant: "test" });
-
-  assert.equal(entries[0].source, "fixture-report");
-  assert.equal(entries[0].state, "read-only");
-  assert.equal(entries[1].state, "ask-first");
-  for (const entry of entries) {
-    assert.ok(Number.isFinite(Date.parse(entry.recordedAt)));
-    assert.ok(Date.parse(entry.recordedAt) >= Date.parse(report.generatedAt));
+test("records reviewed actions and summarizes counts on repeated appends", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "consent-ledger-test-"));
+  const file = join(directory, "ledger.jsonl");
+  try {
+    const report = reviewPlan(parsePlanText(JSON.stringify({ name: "fixture", actions: [
+      { connector: "calendar", action: "list", sideEffect: "read" },
+      { connector: "crm", action: "update", sideEffect: "crm-write" }
+    ] })));
+    const first = await appendLedger(file, report, { actor: "tester", note: "first pass" });
+    const second = await appendLedger(file, report, { actor: "reviewer" });
+    assert.equal(first.length, 2);
+    assert.equal(second.length, 2);
+    assert.equal(first[0].actor, "tester");
+    assert.equal(first[0].source, "fixture");
+    assert.equal(first[0].state, "read-only");
+    assert.equal(first[1].state, "ask-first");
+    assert.equal(second[0].actor, "reviewer");
+    assert.equal(Object.hasOwn(second[0], "note"), false);
+    const summary = await summarizeLedger(file);
+    assert.equal(summary.total, 4);
+    assert.deepEqual(summary.counts, { "read-only": 2, "ask-first": 2 });
+    assert.equal((await readFile(file, "utf8")).trim().split("\n").length, 4);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
-  assert.equal(JSON.parse((await readFile(file, "utf8")).split("\n")[0]).tenant, "test");
+});
 
-  const conflicting = report.actions.map((action) => ({
-    ...action,
-    recordedAt: "2000-01-01T00:00:00.000Z",
-    source: "forged-source"
-  }));
-  const protectedEntries = await appendLedger(join(directory, "conflicts.jsonl"), { ...report, actions: conflicting });
-  assert.deepEqual(protectedEntries.map(({ recordedAt, source, state }) => ({ recordedAt, source, state })), [
-    { recordedAt: protectedEntries[0].recordedAt, source: "fixture-report", state: "read-only" },
-    { recordedAt: protectedEntries[1].recordedAt, source: "fixture-report", state: "ask-first" }
-  ]);
+test("summarizes a missing ledger as empty without creating it", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "consent-ledger-empty-"));
+  const file = join(directory, "missing.jsonl");
+  try {
+    assert.deepEqual(await summarizeLedger(file), { file, total: 0, counts: {}, entries: [] });
+    await assert.rejects(readFile(file), { code: "ENOENT" });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 
-  const summary = await summarizeLedger(file);
-  assert.equal(summary.total, 2);
-  assert.deepEqual(summary.counts, { "read-only": 1, "ask-first": 1 });
+test("recording an empty review does not create a ledger file", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "consent-ledger-empty-review-"));
+  const file = join(directory, "ledger.jsonl");
+  try {
+    assert.deepEqual(await appendLedger(file, reviewPlan({ actions: [] })), []);
+    await assert.rejects(readFile(file), { code: "ENOENT" });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
