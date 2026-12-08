@@ -33,7 +33,10 @@ function escapeMarkdownInline(value) {
 }
 
 function markdownTableField(value) {
-  return String(value).replaceAll("|", "\\|").replace(/\r?\n|\r/g, "<br>");
+  return String(value)
+    .replace(/\\/g, "\\\\")
+    .replaceAll("|", "\\|")
+    .replace(/\r\n|\r|\n/g, "<br>");
 }
 
 export function renderJson(report) {

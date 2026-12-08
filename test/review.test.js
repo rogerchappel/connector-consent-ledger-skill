@@ -227,3 +227,16 @@ test("renders markdown evidence table", () => {
   const report = reviewPlan({ actions: [{ connector: "fs", action: "draft", sideEffect: "local-write" }] });
   assert.match(renderMarkdown(report), /\| draft \| fs \| draft/);
 });
+
+test("keeps manifest-controlled pipes and line breaks inside markdown table cells", () => {
+  const report = reviewPlan({ actions: [{
+    connector: "crm|admin\\root",
+    action: "update\\n| forged | row",
+    sideEffect: "crm-write",
+    evidence: "evidence\r\n| injected | row"
+  }] });
+  const tableRow = renderMarkdown(report).split("\n").find((line) => line.startsWith("| ask-first |"));
+
+  assert.equal(tableRow, "| ask-first | crm\\|admin\\\\root | update\\\\n\\| forged \\| row | unspecified | External side effect needs explicit approval evidence. | evidence<br>\\| injected \\| row |");
+  assert.equal(tableRow.split("|").length, 13);
+});
