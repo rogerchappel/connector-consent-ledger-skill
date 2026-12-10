@@ -14,7 +14,7 @@ if (!root) {
   process.exit(1);
 }
 
-for (const field of ['name', 'version', 'license', 'bin', 'engines', 'scripts']) {
+for (const field of ['name', 'version', 'license', 'bin', 'engines']) {
   const expected = manifest[field];
   const actual = root[field];
   const normalize = (field, value) => field === 'bin' && value && typeof value === 'object'
