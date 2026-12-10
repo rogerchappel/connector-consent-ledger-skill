@@ -26,6 +26,11 @@ npm run release:check
 npm pack --dry-run
 ```
 
+The GitHub Actions workflow runs this full matrix automatically for pull requests
+and pushes to `main`. Manual dispatch is opt-in: select **Run release-readiness
+matrix** to execute the same checks across Node.js 20, 22, and 24; leaving it
+unchecked creates a skipped workflow run without consuming runner time.
+
 ## Safety Notes
 
 The CLI never calls Slack, CRMs, browsers, project-management systems, or MCP servers. `review` is read-only. `record` only appends local JSONL entries to the path you provide.

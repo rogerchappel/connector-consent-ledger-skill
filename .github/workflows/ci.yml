@@ -6,6 +6,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      run_release_readiness:
+        description: Run the full release-readiness matrix (Node.js 20, 22, and 24)
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,6 +19,7 @@ permissions:
 jobs:
   release-readiness:
     name: Release readiness
+    if: github.event_name != 'workflow_dispatch' || inputs.run_release_readiness
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
