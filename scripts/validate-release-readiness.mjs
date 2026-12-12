@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { validateWorkflow } from "./release-readiness-workflow.mjs";
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+const workflowPath = ".github/workflows/ci.yml";
 const failures = [];
 
 function requireField(condition, message) {
@@ -19,7 +19,11 @@ requireField(pkg.homepage === "https://github.com/rogerchappel/connector-consent
 requireField(pkg.bin?.["connector-consent-ledger"] === "./src/cli.js", "CLI bin must point at ./src/cli.js");
 requireField(Array.isArray(pkg.files), "package files allowlist is required");
 requireField(existsSync("package-lock.json"), "package-lock.json must be committed");
-failures.push(...validateWorkflow(workflow));
+if (existsSync(workflowPath)) {
+  failures.push(...validateWorkflow(readFileSync(workflowPath, "utf8")));
+} else {
+  failures.push(`${workflowPath} must be present for release review`);
+}
 
 for (const entry of ["src", "fixtures", "docs", "SKILL.md", "README.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md"]) {
   requireField(pkg.files?.includes(entry), `package files allowlist must include ${entry}`);
