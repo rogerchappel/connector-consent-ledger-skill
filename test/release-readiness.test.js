@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import test from "node:test";
 
 import { validateWorkflow } from "../scripts/release-readiness-workflow.mjs";
@@ -24,4 +28,26 @@ test("rejects stale or substituted action pins", () => {
     "checkout must use the reviewed actions/checkout v7.0.1 commit",
     "setup-node must use the reviewed actions/setup-node v7.0.0 commit"
   ]);
+});
+
+test("reports a missing CI workflow as a deterministic validation failure", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "release-readiness-missing-workflow-"));
+  const root = resolve(".");
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+
+  writeFileSync(join(cwd, "package.json"), JSON.stringify(pkg));
+  mkdirSync(join(cwd, "scripts"));
+  writeFileSync(join(cwd, "scripts", "release-readiness-workflow.mjs"),
+    readFileSync(join(root, "scripts", "release-readiness-workflow.mjs")));
+  writeFileSync(join(cwd, "scripts", "validate-release-readiness.mjs"),
+    readFileSync(join(root, "scripts", "validate-release-readiness.mjs")));
+
+  const result = spawnSync(process.execPath, ["scripts/validate-release-readiness.mjs"], {
+    cwd,
+    encoding: "utf8"
+  });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /\.github\/workflows\/ci\.yml must be present for release review/);
+  assert.doesNotMatch(result.stderr, /ENOENT|readFileSync/);
 });
