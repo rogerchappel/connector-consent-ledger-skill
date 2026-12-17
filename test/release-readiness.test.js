@@ -11,7 +11,7 @@ const checkoutV7 = "3d3c42e5aac5ba805825da76410c181273ba90b1";
 const setupNodeV7 = "820762786026740c76f36085b0efc47a31fe5020";
 
 function workflow({ checkout = checkoutV7, setupNode = setupNodeV7 } = {}) {
-  return `permissions:\n  contents: read\nnode-version: [20, 22, 24]\nuses: actions/checkout@${checkout} # v7.0.1\nuses: actions/setup-node@${setupNode} # v7.0.0\nrun: npm ci\n`;
+  return `permissions:\n  contents: read\nnode-version: [20, 22, 24]\n    timeout-minutes: 20\nuses: actions/checkout@${checkout} # v7.0.1\nuses: actions/setup-node@${setupNode} # v7.0.0\nrun: npm ci\n`;
 }
 
 test("accepts the reviewed checkout and setup-node v7 pins", () => {
@@ -28,6 +28,11 @@ test("rejects stale or substituted action pins", () => {
     "checkout must use the reviewed actions/checkout v7.0.1 commit",
     "setup-node must use the reviewed actions/setup-node v7.0.0 commit"
   ]);
+});
+
+test("requires a bounded CI job timeout", () => {
+  assert.deepEqual(validateWorkflow(workflow().replace("    timeout-minutes: 20\n", "")), ["CI job must have a 20-minute timeout"]);
+  assert.deepEqual(validateWorkflow(workflow().replace("    timeout-minutes: 20", "    timeout-minutes: 21")), ["CI job must have a 20-minute timeout"]);
 });
 
 test("reports a missing CI workflow as a deterministic validation failure", () => {

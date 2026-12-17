@@ -21,6 +21,7 @@ jobs:
     name: Release readiness
     if: github.event_name != 'workflow_dispatch' || inputs.run_release_readiness
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
