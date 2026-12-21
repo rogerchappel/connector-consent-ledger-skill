@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -40,6 +40,19 @@ test("summarizes a missing ledger as empty without creating it", async () => {
   try {
     assert.deepEqual(await summarizeLedger(file), { file, total: 0, counts: {}, entries: [] });
     await assert.rejects(readFile(file), { code: "ENOENT" });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects malformed and truncated ledger lines with a stable line-numbered error", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "consent-ledger-malformed-"));
+  const file = join(directory, "ledger.jsonl");
+  try {
+    await writeFile(file, '{"state":"read-only"}\n{"state":');
+    await assert.rejects(summarizeLedger(file), { message: "Invalid ledger JSON on line 2" });
+    await writeFile(file, "{truncated");
+    await assert.rejects(summarizeLedger(file), { message: "Invalid ledger JSON on line 1" });
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

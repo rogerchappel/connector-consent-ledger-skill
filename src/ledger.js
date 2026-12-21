@@ -20,7 +20,13 @@ export async function summarizeLedger(file) {
     if (error.code === "ENOENT") return "";
     throw error;
   });
-  const entries = text.split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line));
+  const entries = text.split(/\r?\n/).filter(Boolean).map((line, index) => {
+    try {
+      return JSON.parse(line);
+    } catch {
+      throw new Error(`Invalid ledger JSON on line ${index + 1}`);
+    }
+  });
   const counts = entries.reduce((acc, entry) => {
     acc[entry.state] = (acc[entry.state] || 0) + 1;
     return acc;
