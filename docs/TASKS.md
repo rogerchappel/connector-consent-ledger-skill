@@ -15,13 +15,23 @@
 - [ ] Support signed ledger receipts.
 - [ ] Add adapters for common dry-run plan shapes.
 
-### Richer schema validation messages — expected scope
+### Richer schema validation messages — current support and remaining work
 
-When this enhancement is implemented, validation errors should identify the exact location and the expected shape without echoing sensitive input values. For example:
+The basic path-based schema diagnostics described below are already supported;
+this task remains open for broader and more consistently actionable coverage.
+Messages identify the source label and the invalid root, action index, or field
+path, and describe the expected shape without printing the invalid input value.
+For example, current behavior includes:
 
-- Missing `actions`: `plan.actions is required and must be an array.`
-- Invalid action entry: `plan.actions[1] must be an object.`
-- Missing connector name: `plan.actions[0].connector is required and must be a non-empty string.`
-- Invalid policy list: `policy.blockedEffects[2] must be a non-empty string.`
+- Non-array `actions`: `plan.json: actions must be an array`.
+- Invalid action entry: `plan.json: actions[1] must be an object`.
+- Empty `connector` value: `plan.json: actions[0].connector must be a non-empty string`.
+- Invalid policy list item: `policy.json: policy.blockedEffects[2] must be a non-empty string`.
 
-The eventual implementation should preserve actionable paths for nested fields, avoid dumping complete plans or evidence into errors, and include regression tests for each validation category. This documents the acceptance scope; it does not imply that the enhancement is implemented.
+These messages are emitted for wrong-type and empty values when the named field
+is present; the validator does not currently require every action to include a
+`connector`, or a policy to include `blockedEffects`. The messages also do not
+all use the more explicit “is required and must be…” phrasing, and schema
+coverage is not exhaustive. Improving required-field checks, consistency, and
+coverage (with regression tests) remains planned. Validation errors should
+continue to identify actionable paths without echoing sensitive input values.
