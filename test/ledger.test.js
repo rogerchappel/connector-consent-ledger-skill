@@ -34,6 +34,20 @@ test("records reviewed actions and summarizes counts on repeated appends", async
   }
 });
 
+test("action fields cannot overwrite caller audit attribution", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "consent-ledger-metadata-"));
+  const file = join(directory, "ledger.jsonl");
+  try {
+    const report = { source: "fixture", actions: [{ actor: "action-actor", note: "action-note", state: "read-only" }] };
+    const entries = await appendLedger(file, report, { actor: "reviewer", note: "review note" });
+    assert.equal(entries[0].actor, "reviewer");
+    assert.equal(entries[0].note, "review note");
+    assert.deepEqual(JSON.parse((await readFile(file, "utf8")).trim()), entries[0]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("summarizes a missing ledger as empty without creating it", async () => {
   const directory = await mkdtemp(join(tmpdir(), "consent-ledger-empty-"));
   const file = join(directory, "missing.jsonl");
