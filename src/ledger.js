@@ -2,10 +2,10 @@ import { appendFile, readFile } from "node:fs/promises";
 
 export async function appendLedger(file, report, metadata = {}) {
   const entries = report.actions.map((action) => {
-    const { recordedAt: _recordedAt, source: _source, state: _state, ...fields } = action;
+    const { recordedAt: _recordedAt, source: _source, state: _state, actor: _actor, note: _note, ...fields } = action;
     return {
-      ...metadata,
       ...fields,
+      ...metadata,
       recordedAt: new Date().toISOString(),
       source: report.source,
       state: action.state
