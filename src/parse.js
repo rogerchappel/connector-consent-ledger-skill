@@ -49,6 +49,9 @@ function validatedPlan(plan, label) {
     if (!hasRecognizedActionField(action)) {
       throw planError(label, `actions[${index}] has no recognized action fields`);
     }
+    if (!Object.hasOwn(action, "connector")) {
+      throw planError(label, `actions[${index}].connector is required and must be a non-empty string`);
+    }
     for (const field of ACTION_STRING_FIELDS) {
       if (Object.hasOwn(action, field)) {
         validateNonEmptyString(action[field], label, `actions[${index}].${field}`);
