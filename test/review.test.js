@@ -16,12 +16,13 @@ test("classifies connector side effects", () => {
 
 test("an explicit blocked state takes precedence over policy classifications", () => {
   const cases = [
-    { sideEffect: "read", expectedPolicyState: "read-only" },
-    { sideEffect: "local-write", expectedPolicyState: "draft" },
-    { sideEffect: "crm-write", expectedPolicyState: "ask-first" },
-    { sideEffect: "credential-export", expectedPolicyState: "blocked" }
+    { connector: "crm", sideEffect: "read", expectedPolicyState: "read-only" },
+    { connector: "crm", sideEffect: "local-write", expectedPolicyState: "draft" },
+    { connector: "crm", sideEffect: "crm-write", expectedPolicyState: "ask-first" },
+    { connector: "crm", sideEffect: "credential-export", expectedPolicyState: "blocked" }
   ];
   const report = reviewPlan({ actions: cases.map(({ sideEffect }) => ({
+    connector: "crm",
     id: `explicit-${sideEffect}`,
     connector: "crm",
     action: "review",
@@ -41,7 +42,7 @@ test("an explicit blocked state takes precedence over policy classifications", (
 test("rejects unsupported or malformed explicit states", () => {
   for (const state of ["read-only", "Blocked", "", null, 42]) {
     assert.throws(
-      () => reviewPlan({ actions: [{ sideEffect: "read", state }] }),
+      () => reviewPlan({ actions: [{ connector: "crm", sideEffect: "read", state }] }),
       /actions\[0\]\.state must be exactly "blocked"/
     );
   }
@@ -59,7 +60,7 @@ test("matches canonical and compound effects without substring collisions", () =
     "unknown"
   ];
   const report = reviewPlan({
-    actions: effects.map((sideEffect) => ({ sideEffect }))
+    actions: effects.map((sideEffect) => ({ connector: "crm", sideEffect }))
   });
 
   assert.deepEqual(report.actions.map((action) => action.state), [
@@ -82,7 +83,7 @@ test("applies blocked, read-only, draft, and ask-first precedence deterministica
     "unrecognized-effect"
   ];
   const report = reviewPlan({
-    actions: effects.map((sideEffect) => ({ sideEffect }))
+    actions: effects.map((sideEffect) => ({ connector: "crm", sideEffect }))
   });
 
   assert.deepEqual(report.actions.map((action) => action.state), [
@@ -103,7 +104,7 @@ test("requires explicit approval evidence syntax", () => {
     "ticketing note"
   ];
   const states = evidence.map((item) =>
-    reviewPlan({ actions: [{ sideEffect: "crm-write", evidence: item }] }).actions[0].state
+    reviewPlan({ actions: [{ connector: "crm", sideEffect: "crm-write", evidence: item }] }).actions[0].state
   );
   assert.deepEqual(states, [
     "approved",
@@ -118,10 +119,10 @@ test("requires explicit approval evidence syntax", () => {
 test("checks array entries independently and supports custom policy markers", () => {
   const policy = { approvalEvidence: ["change-control"] };
   const denied = reviewPlan({
-    actions: [{ sideEffect: "crm-write", evidence: ["context only", "change-control denied"] }]
+    actions: [{ connector: "crm", sideEffect: "crm-write", evidence: ["context only", "change-control denied"] }]
   }, policy);
   const approved = reviewPlan({
-    actions: [{ sideEffect: "crm-write", evidence: ["context only", " CHANGE-CONTROL: CAB-19 "] }]
+    actions: [{ connector: "crm", sideEffect: "crm-write", evidence: ["context only", " CHANGE-CONTROL: CAB-19 "] }]
   }, policy);
 
   assert.equal(denied.actions[0].state, "ask-first");
@@ -132,8 +133,8 @@ test("checks array entries independently and supports custom policy markers", ()
 test("accepts supported custom policy overrides", () => {
   const report = reviewPlan({
     actions: [
-      { sideEffect: "quarantine" },
-      { sideEffect: "publish", evidence: "cab:CAB-19" }
+      { connector: "crm", sideEffect: "quarantine" },
+      { connector: "crm", sideEffect: "publish", evidence: "cab:CAB-19" }
     ]
   }, {
     blockedEffects: ["quarantine"],
@@ -154,11 +155,11 @@ test("normalizes surrounding whitespace in custom effect policy entries", () => 
   };
   const report = reviewPlan({
     actions: [
-      { sideEffect: "inspect/delete" },
-      { sideEffect: "inspect/local-write" },
-      { sideEffect: "local-write/publish" },
-      { sideEffect: "publish", evidence: "CAB:19" },
-      { sideEffect: "publish" }
+      { connector: "crm", sideEffect: "inspect/delete" },
+      { connector: "crm", sideEffect: "inspect/local-write" },
+      { connector: "crm", sideEffect: "local-write/publish" },
+      { connector: "crm", sideEffect: "publish", evidence: "CAB:19" },
+      { connector: "crm", sideEffect: "publish" }
     ]
   }, policy);
 

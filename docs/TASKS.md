@@ -29,9 +29,8 @@ For example, current behavior includes:
 - Invalid policy list item: `policy.json: policy.blockedEffects[2] must be a non-empty string`.
 
 These messages are emitted for wrong-type and empty values when the named field
-is present; the validator does not currently require every action to include a
-`connector`, or a policy to include `blockedEffects`. The messages also do not
-all use the more explicit “is required and must be…” phrasing, and schema
-coverage is not exhaustive. Improving required-field checks, consistency, and
-coverage (with regression tests) remains planned. Validation errors should
-continue to identify actionable paths without echoing sensitive input values.
+is present. Every action now requires a non-empty `connector`, with a diagnostic
+that identifies the exact action path and expected type without echoing the
+invalid value. Policy validation and broader schema coverage remain planned.
+Validation errors should continue to identify actionable paths without echoing
+sensitive input values.

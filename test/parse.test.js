@@ -61,6 +61,20 @@ test("rejects malformed action collections and entries", () => {
   assert.throws(() => normalizePlan({ actions: [{}] }), /actions\[0\] has no recognized action fields/);
 });
 
+test("requires connector on every action without echoing invalid values", () => {
+  for (const action of [{ action: "inspect" }, { sideEffect: "read" }]) {
+    assert.throws(
+      () => normalizePlan({ actions: [action] }, "plan.json"),
+      /plan\.json: actions\[0\]\.connector is required and must be a non-empty string/
+    );
+  }
+  const secret = "PRIVATE-CONNECTOR-VALUE";
+  assert.throws(
+    () => normalizePlan({ actions: [{ connector: "", action: "inspect" }] }, "plan.json"),
+    (error) => /actions\[0\]\.connector must be a non-empty string/.test(error.message) && !error.message.includes(secret)
+  );
+});
+
 test("rejects malformed action field values with exact paths", () => {
   const fields = [
     "id", "connector", "action", "operation", "target", "sideEffect",
@@ -69,7 +83,7 @@ test("rejects malformed action field values with exact paths", () => {
   for (const field of fields) {
     for (const value of ["", "  ", 42, false, null, {}, []]) {
       assert.throws(
-        () => normalizePlan({ actions: [{ [field]: value }] }),
+        () => normalizePlan({ actions: [{ connector: "crm", [field]: value }] }),
         new RegExp(`actions\\[0\\]\\.${field} must be a non-empty string`)
       );
     }
@@ -78,30 +92,30 @@ test("rejects malformed action field values with exact paths", () => {
 
 test("rejects conflicting side-effect aliases with indexed field diagnostics", () => {
   assert.throws(
-    () => normalizePlan({ actions: [{ sideEffect: "read", risk: "delete" }] }),
+    () => normalizePlan({ actions: [{ connector: "crm", sideEffect: "read", risk: "delete" }] }),
     /actions\[0\] has conflicting side-effect aliases: sideEffect, risk/
   );
 });
 
 test("accepts equivalent side-effect aliases after normalization", () => {
-  const action = { sideEffect: " READ ", side_effect: "read", effect: "Read", risk: " read " };
+  const action = { connector: "crm", sideEffect: " READ ", side_effect: "read", effect: "Read", risk: " read " };
   assert.deepEqual(normalizePlan({ actions: [action] }).actions[0], action);
 });
 
 test("accepts documented evidence forms and rejects malformed entries", () => {
-  assert.deepEqual(normalizePlan({ actions: [{ evidence: "ticket:42" }] }).actions[0].evidence, "ticket:42");
-  assert.deepEqual(normalizePlan({ actions: [{ evidence: [] }] }).actions[0].evidence, []);
-  assert.deepEqual(normalizePlan({ actions: [{ evidence: ["ticket:42"] }] }).actions[0].evidence, ["ticket:42"]);
+  assert.deepEqual(normalizePlan({ actions: [{ connector: "crm", evidence: "ticket:42" }] }).actions[0].evidence, "ticket:42");
+  assert.deepEqual(normalizePlan({ actions: [{ connector: "crm", evidence: [] }] }).actions[0].evidence, []);
+  assert.deepEqual(normalizePlan({ actions: [{ connector: "crm", evidence: ["ticket:42"] }] }).actions[0].evidence, ["ticket:42"]);
 
   for (const value of ["", " ", 42, false, null, {}]) {
     assert.throws(
-      () => normalizePlan({ actions: [{ evidence: value }] }),
+      () => normalizePlan({ actions: [{ connector: "crm", evidence: value }] }),
       /actions\[0\]\.evidence must be a non-empty string or an array of non-empty strings/
     );
   }
   for (const value of ["", " ", 42, false, null, {}]) {
     assert.throws(
-      () => normalizePlan({ actions: [{ evidence: ["ticket:42", value] }] }),
+      () => normalizePlan({ actions: [{ connector: "crm", evidence: ["ticket:42", value] }] }),
       /actions\[0\]\.evidence\[1\] must be a non-empty string/
     );
   }

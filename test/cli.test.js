@@ -171,7 +171,7 @@ test("review --fail-on exits 2 for every supported consent state", async () => {
 test("review --fail-on exits 0 when the selected state is absent", async () => {
   const directory = await mkdtemp(join(tmpdir(), "consent-ledger-fail-on-test-"));
   const plan = join(directory, "read-only.json");
-  await writeFile(plan, JSON.stringify({ actions: [{ sideEffect: "read" }] }));
+  await writeFile(plan, JSON.stringify({ actions: [{ connector: "crm", sideEffect: "read" }] }));
 
   const result = await runCli("review", plan, "--fail-on", "blocked");
   assert.equal(result.stderr, "");
