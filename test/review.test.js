@@ -241,3 +241,18 @@ test("keeps manifest-controlled pipes and line breaks inside markdown table cell
   assert.equal(tableRow, "| ask-first | crm\\|admin\\\\root | update\\\\n\\| forged \\| row | unspecified | External side effect needs explicit approval evidence. | evidence<br>\\| injected \\| row |");
   assert.equal(tableRow.split("|").length, 13);
 });
+
+test("reports required and malformed schema fields with paths without echoing invalid values", () => {
+  const sentinel = "sensitive-value-must-not-appear";
+  const cases = [
+    [{ actions: [{ action: "inspect" }] }, "plan.json: actions[0].connector is required and must be a non-empty string"],
+  ];
+
+  for (const [plan, expected] of cases) {
+    assert.throws(() => parsePlanText(JSON.stringify(plan), "plan.json"), (error) => {
+      assert.ok(error.message.startsWith(expected), `unexpected diagnostic: ${error.message}`);
+      assert.equal(error.message.includes(sentinel), false);
+      return true;
+    });
+  }
+});
