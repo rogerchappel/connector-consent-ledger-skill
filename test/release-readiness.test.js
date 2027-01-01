@@ -56,3 +56,28 @@ test("reports a missing CI workflow as a deterministic validation failure", () =
   assert.match(result.stderr, /\.github\/workflows\/ci\.yml must be present for release review/);
   assert.doesNotMatch(result.stderr, /ENOENT|readFileSync/);
 });
+
+
+test("reports malformed workflow YAML as a bounded validation failure", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "release-readiness-malformed-workflow-"));
+  const root = resolve(".");
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+
+  writeFileSync(join(cwd, "package.json"), JSON.stringify(pkg));
+  mkdirSync(join(cwd, "scripts"));
+  mkdirSync(join(cwd, ".github", "workflows"), { recursive: true });
+  writeFileSync(join(cwd, "scripts", "release-readiness-workflow.mjs"),
+    readFileSync(join(root, "scripts", "release-readiness-workflow.mjs")));
+  writeFileSync(join(cwd, "scripts", "validate-release-readiness.mjs"),
+    readFileSync(join(root, "scripts", "validate-release-readiness.mjs")));
+  writeFileSync(join(cwd, ".github", "workflows", "ci.yml"), "permissions: [\n  contents: read\n");
+
+  const result = spawnSync(process.execPath, ["scripts/validate-release-readiness.mjs"], {
+    cwd,
+    encoding: "utf8"
+  });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /CI permissions must remain contents: read/);
+  assert.doesNotMatch(result.stderr, /YAMLException|SyntaxError|stack| at /);
+});
